@@ -234,8 +234,14 @@ os limites sem calcular projeções. Os dados e a análise da #309 não são alt
 O dashboard reúne o método, as sete categorias revisadas, o reaproveitamento
 dos Labs 01–04, os resultados e conclusões, as ameaças e os cenários de impacto.
 O [mapa da consolidação](docs/14-consolidacao-dashboard.md) liga cada seção à
-documentação de origem. O [rascunho da apresentação](docs/13-rascunho-apresentacao.md)
-cobre os oito pontos da seção 8 do enunciado e também pode ser baixado no topo do painel.
+documentação de origem.
+
+## Apresentação final (#315)
+
+A apresentação é uma demonstração guiada do dashboard. O [roteiro final](docs/15-apresentacao-final.md)
+cobre os oito pontos do enunciado em 9 min 45 s. Inclui a divisão dos blocos entre Jonathan,
+Victor e Matheus, indicações de navegação, alternativa offline e perguntas para ensaio cruzado.
+O mesmo roteiro está disponível para download em **Apresentação final · #315**, no topo do painel.
 
 ## Testes
 
