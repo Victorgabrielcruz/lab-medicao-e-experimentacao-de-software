@@ -132,8 +132,8 @@ def test_conteudo_documental_e_ambiente_da_coleta():
     assert set(detalhadas.Validade) == set(ameacas.Validade)
     assert any("Conclusões da coleta completa" == s.value for s in app.subheader)
     assert any("Baixar rascunho da apresentação" in b.proto.label for b in app.get("download_button"))
-    navegacao = "\n".join(m.value for m in app.sidebar.markdown)
-    assert all(f"#{ancora}" in navegacao for ancora in ("software", "pergunta", "metodo", "resultados", "ameacas", "impacto"))
+    assert [aba.label for aba in app.tabs] == ["Software", "Pergunta", "Método", "Resultados", "Ameaças", "Impacto"]
+    assert [aba.header[0].value for aba in app.tabs] == SECOES_ESPERADAS
 
 
 @pytest.mark.parametrize("fonte,pasta,nome", [("Coleta completa", COMPLETA, "coleta-completa-01"), ("Piloto", PILOTO, "piloto")])

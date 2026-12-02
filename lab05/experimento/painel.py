@@ -15,8 +15,8 @@ METRICAS = {
     "Tempo total (M1)": ("tempo_total_s", "Tempo total (s)", "Menor é melhor"),
     "Vazão (M2)": ("vazao_ops_s", "Vazão (operações/s)", "Maior é melhor"),
 }
-CORES = {"DELETE-FULL": "#64748b", "DELETE-NORMAL": "#c88d27",
-         "WAL-FULL": "#268c95", "WAL-NORMAL": "#245ba8"}
+CORES = {"DELETE-FULL": "#526780", "DELETE-NORMAL": "#a5621e",
+         "WAL-FULL": "#087f77", "WAL-NORMAL": "#2859a0"}
 COMPARACOES = (
     ("H1", "WAL-FULL", "DELETE-FULL"),
     ("H2", "WAL-NORMAL", "WAL-FULL"),
@@ -114,10 +114,11 @@ def comparacoes(dados: pd.DataFrame) -> pd.DataFrame:
 
 def _formatar_grafico(figura, titulo, eixo_y, logaritmica):
     figura.update_layout(
-        title=titulo, template="plotly_white", height=360,
-        margin=dict(l=20, r=20, t=55, b=35),
-        font=dict(family="Arial, sans-serif", color="#253447"),
-        yaxis=dict(title=eixo_y, type="log" if logaritmica else "linear"),
+        title=dict(text=titulo, x=0.03, xanchor="left", font=dict(size=17)),
+        template="plotly_white", height=360,
+        margin=dict(l=20, r=20, t=55, b=45),
+        font=dict(family="Arial, sans-serif", color="#192f45"),
+        yaxis=dict(title=eixo_y, type="log" if logaritmica else "linear", gridcolor="#e2eaf1"),
         xaxis_title="Configuração", legend_title_text="Sincronização",
         paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
     )
@@ -196,6 +197,9 @@ def intervalos_m3(efeitos, carga):
         error_y=dict(type="data", symmetric=False,
                      array=(tabela.ic_sup - tabela.estimativa).tolist(),
                      arrayminus=(tabela.estimativa - tabela.ic_inf).tolist()),
+        customdata=tabela[["ic_inf", "ic_sup"]].values.tolist(),
+        hovertemplate="%{x}<br>M3: %{y:.4f}×<br>IC 95% condicional: "
+                      "[%{customdata[0]:.4f}, %{customdata[1]:.4f}]<extra></extra>",
         showlegend=False,
     ))
     _formatar_grafico(figura, f"M3 e IC de 95% condicional · {carga}", "Razão de vazão (×)", True)
@@ -212,4 +216,5 @@ def serie_pareada(serie, carga, hipotese):
     ))
     _formatar_grafico(figura, f"Diferenças pareadas · {carga} · {hipotese}", "Tratamento − referência (operações/s)", False)
     figura.update_xaxes(title="Rodada medida")
+    figura.add_hline(y=0, line_dash="dash", line_color="#64748b")
     return figura
