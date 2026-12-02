@@ -120,8 +120,18 @@ def test_conteudo_documental_e_ambiente_da_coleta():
     assert dict(zip(ambiente.Item, ambiente.Valor))["Python da coleta"] == "3.12.14"
     categorias = next(t for t in tabelas if "Categoria" in t.columns)
     assert len(categorias) == 7
+    revisao = categorias.set_index("Categoria")["Versão revisada"]
+    assert revisao["Nível de evidência"] == "Moderado para escrita e mista; fraco para leitura"
+    labs = next(t for t in tabelas if "Lab" in t.columns)
+    assert len(labs) == 4
+    assert all(nome.startswith(f"Lab{i:02}") for i, nome in enumerate(labs.Lab, 1))
     ameacas = next(t for t in tabelas if "Validade" in t.columns)
     assert set(ameacas.Validade) == {"Interna", "Externa", "Construto", "Conclusão"}
+    detalhadas = next(t for t in tabelas if "Efeito na conclusão" in t.columns)
+    assert len(detalhadas) == 17
+    assert set(detalhadas.Validade) == set(ameacas.Validade)
+    assert any("Conclusões da coleta completa" == s.value for s in app.subheader)
+    assert any("Baixar rascunho da apresentação" in b.proto.label for b in app.get("download_button"))
     navegacao = "\n".join(m.value for m in app.sidebar.markdown)
     assert all(f"#{ancora}" in navegacao for ancora in ("software", "pergunta", "metodo", "resultados", "ameacas", "impacto"))
 
