@@ -229,6 +229,14 @@ esses limites e exporta JSON com premissas, fontes, datas e hash do CSV.
 No piloto ou na ausência de dados completos válidos, a seção mantém as fontes e
 os limites sem calcular projeções. Os dados e a análise da #309 não são alterados.
 
+## Consolidação e apresentação — #313
+
+O dashboard reúne o método, as sete categorias revisadas, o reaproveitamento
+dos Labs 01–04, os resultados e conclusões, as ameaças e os cenários de impacto.
+O [mapa da consolidação](docs/14-consolidacao-dashboard.md) liga cada seção à
+documentação de origem. O [rascunho da apresentação](docs/13-rascunho-apresentacao.md)
+cobre os oito pontos da seção 8 do enunciado e também pode ser baixado no topo do painel.
+
 ## Testes
 
 ```bash

@@ -10,7 +10,7 @@ from pathlib import Path
 
 import streamlit as st
 
-from experimento import config, impacto, inferencia, painel
+from experimento import config, documentacao, impacto, inferencia, painel
 
 RAIZ = Path(__file__).resolve().parent
 SECOES = (
@@ -121,21 +121,22 @@ def exibir_metodo():
         "(10.000 reamostragens, semente 42). A interação permanece exploratória, "
         "conforme o GQM. A referência de ±2% na leitura não é um teste de equivalência."
     )
-    with st.expander("Classificação da pesquisa · sete categorias"):
-        st.table([
-            {"Categoria": categoria, "Classificação inicial": classificacao}
-            for categoria, classificacao in (
-                ("Natureza", "Aplicada"), ("Objetivos", "Explicativa, com componente descritivo"),
-                ("Abordagem", "Quantitativa"), ("Procedimentos", "Experimental com apoio documental"),
-                ("Tempo", "Transversal"), ("Controle", "Laboratório, com controle parcial do ambiente"),
-                ("Nível de evidência", "Moderado, classificação inicial do protocolo"),
-            )
-        ])
-        st.caption(
-            "Versão inicial do protocolo, sujeita à revisão com a coleta completa. "
-            "O piloto não comprova poder estatístico nem elimina ameaças à validade."
+    with st.expander("Classificação revisada da pesquisa · sete categorias"):
+        st.table(documentacao.tabela("11-categorias-revisadas-conclusoes.md", "1. As 7 categorias, revisadas"))
+        st.caption("Classificação revista após a coleta: evidência moderada para a direção na escrita/mista e fraca para leitura. A versão inicial permanece preservada.")
+        documento("11-categorias-revisadas-conclusoes.md", "Justificativas das categorias revisadas e reaproveitamento dos Labs 01–04")
+        documento("03-categorias-pesquisa.md", "Classificação inicial do protocolo, antes da coleta")
+    with st.expander("Conceitos da disciplina e reaproveitamento dos Labs 01–04"):
+        st.markdown(
+            "O objeto medido é o produto SQLite em execução. Tempo é a medida direta. "
+            "Vazão e razão de medianas são derivadas. O desenho pareado controla a sequência de operações, "
+            "e a interpretação considera a durabilidade para evitar otimizar um único indicador."
         )
-        documento("03-categorias-pesquisa.md", "Justificativas e limites das classificações")
+        st.table(documentacao.tabela(
+            "11-categorias-revisadas-conclusoes.md",
+            "5. O que foi reaproveitado dos Labs 01–04 e o que foi feito de novo",
+        ))
+        documento("02-pergunta-gqm-hipoteses.md", "GQM e armadilhas da medição")
     plano = RAIZ / "docs" / "05-plano-analise.md"
     st.download_button("Baixar plano de análise", plano.read_text(encoding="utf-8"),
                        file_name=plano.name, mime="text/markdown", key="plano")
@@ -358,6 +359,19 @@ def exibir_resultados():
                                  file_name=f"{nome}-descritiva-completa.csv", mime="text/csv", key="csv_completo")
     if completa:
         exibir_inferencia(coleta, carga)
+        st.subheader("Conclusões da coleta completa")
+        st.markdown(
+            "Na escrita e na mista, WAL-FULL apresentou aproximadamente **4,97× e 4,96×** "
+            "a vazão mediana de DELETE-FULL. NORMAL acrescentou **12,03× e 8,70×** sob WAL, "
+            "com o custo documental de poder perder transações confirmadas após falha. "
+            "São resultados locais, com inferência condicional à independência das rodadas."
+        )
+        st.markdown(
+            "**Q4 permanece sem resposta para leitura em geral:** a carga usa SELECTs "
+            "isolados em autocommit. H2 e H3 na leitura são inconclusivos; não rejeitar H0 "
+            "não demonstra equivalência. A interação é exploratória e depende do caminho de comparação."
+        )
+        documento("11-categorias-revisadas-conclusoes.md", "Respostas ao GQM, conclusões e próximos estudos")
     else:
         st.info("A inferência da #309 é calculada somente sobre a coleta completa. O piloto permanece descritivo, sem testes de hipótese ou IC inferenciais.")
     return coleta
@@ -378,6 +392,16 @@ def exibir_ameacas():
         "não comprova estabilidade, normalidade ou poder para diferenças pequenas. "
         "A descritiva preserva todas as observações sinalizadas pela validação."
     )
+    st.markdown(
+        "**Limites que mudam a interpretação:** SELECTs em autocommit limitam Q4; "
+        "o ciclo de criação/remoção do journal e as proteções do Windows podem afetar H1 "
+        "de forma ligada ao tratamento; o checkpoint no fechamento fica fora da janela. "
+        "A aleatorização não elimina efeitos ligados ao próprio tratamento."
+    )
+    with st.expander("As 17 ameaças documentadas · evidência, tratamento e consequência"):
+        st.table(documentacao.tabela("10-ameacas-validade.md", "Resumo"))
+        st.caption("Verificações exploratórias citadas na discussão não são replicações formais e não integram os 360 pontos, os testes ou os IC.")
+        documento("10-ameacas-validade.md", "Discussão completa das ameaças nos quatro tipos de validade")
 
 
 def exibir_cenario_impacto(coleta):
@@ -531,6 +555,12 @@ def main():
     st.caption("LABORATÓRIO DE EXPERIMENTAÇÃO DE SOFTWARE · PUC MINAS")
     st.title("SQLite: desempenho e durabilidade")
     st.markdown("Um experimento local sobre os efeitos de **journal_mode** e **synchronous** nas cargas de escrita, leitura e mista.")
+    with st.expander("Guia de leitura e rascunho da apresentação · #313"):
+        st.markdown("Percorra software e pergunta, método, resultados, ameaças e impacto. As categorias revisadas estão no método; as conclusões aparecem após os resultados da coleta completa. O piloto tem leitura separada.")
+        rascunho = RAIZ / "docs" / "13-rascunho-apresentacao.md"
+        st.download_button("Baixar rascunho da apresentação (10 minutos)", rascunho.read_text(encoding="utf-8"),
+                           file_name=rascunho.name, mime="text/markdown", key="roteiro_apresentacao")
+        documento("14-consolidacao-dashboard.md", "Mapa das entregas e da consolidação")
     st.caption("Coleta completa · protocolo fatorial 2 × 2 · descritiva, testes pareados e efeitos")
     for exibir in (exibir_software, exibir_pergunta, exibir_metodo):
         with st.container(border=True):
