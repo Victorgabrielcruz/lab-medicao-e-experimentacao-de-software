@@ -13,4 +13,4 @@ O dashboard é o rascunho do documento final. O [rascunho da apresentação](13-
 
 Para abrir o painel com o tema local, siga o [comando do README](../README.md#abrir-o-dashboard-final-314).
 
-O guia no topo do painel contém o download do roteiro. Para a demonstração, percorra as abas horizontais na ordem indicada no rascunho e use **Coleta completa** na aba **Resultados**. A seleção **Piloto** exibe seus resultados descritivos.
+O guia no topo do painel contém o download do [roteiro final da #315](15-apresentacao-final.md). Para a demonstração, percorra as abas na ordem do roteiro e mantenha **Coleta completa** em **Resultados**. A seleção **Piloto** exibe seus resultados descritivos.

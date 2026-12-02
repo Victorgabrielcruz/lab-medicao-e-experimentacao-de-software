@@ -131,7 +131,10 @@ def test_conteudo_documental_e_ambiente_da_coleta():
     assert len(detalhadas) == 17
     assert set(detalhadas.Validade) == set(ameacas.Validade)
     assert any("Conclusões da coleta completa" == s.value for s in app.subheader)
-    assert any("Baixar rascunho da apresentação" in b.proto.label for b in app.get("download_button"))
+    assert any(
+        b.proto.label == "Baixar roteiro da apresentação final (9 min 45 s)"
+        for b in app.get("download_button")
+    )
     assert [aba.label for aba in app.tabs] == ["Software", "Pergunta", "Método", "Resultados", "Ameaças", "Impacto"]
     assert [aba.header[0].value for aba in app.tabs] == SECOES_ESPERADAS
 

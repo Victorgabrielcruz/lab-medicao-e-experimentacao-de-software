@@ -556,11 +556,11 @@ def main():
         st.caption("LABORATÓRIO DE EXPERIMENTAÇÃO DE SOFTWARE · PUC MINAS")
         st.title("SQLite: desempenho e durabilidade")
         st.markdown("Um experimento local sobre os efeitos de **journal_mode** e **synchronous** nas cargas de escrita, leitura e mista.")
-    with st.expander("Guia de leitura e rascunho da apresentação · #313"):
+    with st.expander("Apresentação final · #315"):
         st.markdown("Use as abas para percorrer o estudo. As categorias revisadas estão em Método e as conclusões da coleta completa aparecem em Resultados.")
-        rascunho = RAIZ / "docs" / "13-rascunho-apresentacao.md"
-        st.download_button("Baixar rascunho da apresentação (10 minutos)", rascunho.read_text(encoding="utf-8"),
-                           file_name=rascunho.name, mime="text/markdown", key="roteiro_apresentacao")
+        roteiro = RAIZ / "docs" / "15-apresentacao-final.md"
+        st.download_button("Baixar roteiro da apresentação final (9 min 45 s)", roteiro.read_text(encoding="utf-8"),
+                           file_name=roteiro.name, mime="text/markdown", key="roteiro_apresentacao")
         documento("14-consolidacao-dashboard.md", "Mapa das entregas e da consolidação")
     abas = st.tabs(
         ["Software", "Pergunta", "Método", "Resultados", "Ameaças", "Impacto"],
