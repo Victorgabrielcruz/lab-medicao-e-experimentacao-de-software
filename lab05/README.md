@@ -131,19 +131,19 @@ na coleta completa recebe IC bootstrap pareado e, no piloto, permanece descritiv
 O CSV é gravado incrementalmente; em caso de interrupção ele pode estar incompleto.
 A validação de completude antes de analisar/versionar os dados é parte da S02-02 (#307).
 
-## Dashboard — plano (#305), descritiva (#308) e testes e efeitos (#309)
+## Abrir o dashboard final (#314)
 
-Com Python 3.12 e as dependências instaladas, execute dentro de `lab05/`
-para carregar também o tema local do Streamlit:
+Com as dependências de `requirements.txt` instaladas e o ambiente Python 3.12
+ativo, execute este comando **dentro de `lab05/`** para carregar o tema do painel:
 
-```bash
-cd lab05
-.venv/bin/python -m streamlit run app.py
+```console
+python -m streamlit run app.py
 ```
 
-No Windows, use `.venv/Scripts/python -m streamlit run app.py`.
-Com Streamlit disponível no ambiente ativo, também funciona a partir da raiz:
-`python -m streamlit run lab05/app.py` (o tema local requer iniciar dentro de `lab05/`).
+Abra a URL local exibida no terminal (normalmente `http://localhost:8501`).
+Se o Streamlit solicitar e-mail na primeira execução, pressione Enter para continuar.
+Use Ctrl+C no terminal para encerrar.
+
 O dashboard reaproveita
 a estrutura narrativa e o AppTest do Lab04, com as seções **software, pergunta,
 método, resultados, ameaças e impacto**, nessa ordem.
@@ -162,7 +162,7 @@ Abrir o painel ou trocar um filtro não inicia nova coleta.
 
 O painel oferece:
 
-- navegação pelas seis seções do documento;
+- navegação por seis abas horizontais, uma para cada seção do documento;
 - filtros de carga (escrita, leitura e mista) e métrica (tempo ou vazão);
 - boxplots com todos os pontos e quartis coerentes com a validação;
 - comparação por mediana e Q1–Q3 (dispersão, não IC), interação e ordem de execução;

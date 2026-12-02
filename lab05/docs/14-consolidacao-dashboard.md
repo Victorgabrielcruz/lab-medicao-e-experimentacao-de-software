@@ -11,10 +11,6 @@ O dashboard é o rascunho do documento final. O [rascunho da apresentação](13-
 | Ameaças à validade | Quatro tipos, com as 17 ameaças detalhadas, mitigações e consequências | [Ameaças](10-ameacas-validade.md) |
 | Impacto | Fontes públicas, cenários ajustáveis, durabilidade documental e limites de generalização | [Impacto](12-estimativa-impacto.md) |
 
-Com as dependências instaladas, na raiz do repositório:
+Para abrir o painel com o tema local, siga o [comando do README](../README.md#abrir-o-dashboard-final-314).
 
-```console
-python -m streamlit run lab05/app.py
-```
-
-O guia no topo do painel contém o download do roteiro. Para a demonstração, selecione **Coleta completa** e abra as seções na ordem indicada no rascunho. A seleção **Piloto** exibe seus resultados descritivos.
+O guia no topo do painel contém o download do roteiro. Para a demonstração, percorra as abas horizontais na ordem indicada no rascunho e use **Coleta completa** na aba **Resultados**. A seleção **Piloto** exibe seus resultados descritivos.

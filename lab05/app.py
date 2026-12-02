@@ -1,6 +1,6 @@
-"""Dashboard do experimento SQLite: descritiva, testes e efeitos (#309).
+"""Dashboard final do experimento SQLite (#314).
 
-Na raiz do repositório: ``python -m streamlit run lab05/app.py``.
+Em ``lab05/``: ``python -m streamlit run app.py``.
 O dashboard somente lê os artefatos; não executa o benchmark.
 """
 
@@ -263,7 +263,7 @@ def exibir_resultados():
     if completa:
         st.success(
             f"Coleta completa validada estruturalmente · {len(coleta.dados)} medições, "
-            f"{repeticoes} repetições por grupo e {aquecimentos} aquecimentos descartados. "
+            f"{repeticoes} repetições medidas e {aquecimentos} aquecimentos descartados por grupo. "
             f"{coleta.validacao['outliers_observacoes_unicas']} observações sinalizadas na #307; "
             "todas preservadas na descritiva e nos gráficos. Nenhuma exclusão."
         )
@@ -310,9 +310,9 @@ def exibir_resultados():
     dados = coleta.dados[coleta.dados.carga == carga]
     st.caption(f"{eixo} · {sentido.lower()} · {len(dados)} medições da carga selecionada.")
     graficos = st.columns(2)
-    with graficos[0]:
+    with graficos[0].container(key="painel_grafico_distribuicao"):
         st.plotly_chart(painel.distribuicao(dados, coluna, eixo, carga, logaritmica), width="stretch", key="distribuicao")
-    with graficos[1]:
+    with graficos[1].container(key="painel_grafico_medianas"):
         st.plotly_chart(painel.comparar_configuracoes(dados, coluna, eixo, carga, logaritmica), width="stretch", key="medianas")
     st.caption(
         "Boxplot: todas as observações, inclusive valores extremos. Comparação: pontos "
@@ -329,8 +329,8 @@ def exibir_resultados():
         "sensibilidade a valores extremos. As cargas são analisadas separadamente."
     )
     st.subheader("Comparações de vazão · razões descritivas")
-    comparacoes = painel.comparacoes(coleta.dados)
-    comparacoes = comparacoes[comparacoes.Carga == carga].drop(columns="Carga").reset_index(drop=True)
+    comparacoes_todas = painel.comparacoes(coleta.dados)
+    comparacoes = comparacoes_todas[comparacoes_todas.Carga == carga].drop(columns="Carga").reset_index(drop=True)
     tabela_numerica(comparacoes, casas=2, key="comparacoes")
     h1, h2, h3 = comparacoes["M3 (×)"].tolist()
     st.markdown(
@@ -360,11 +360,15 @@ def exibir_resultados():
     if completa:
         exibir_inferencia(coleta, carga)
         st.subheader("Conclusões da coleta completa")
+        razoes = comparacoes_todas.pivot(index="Carga", columns="Comparação", values="M3 (×)")
+        escrita, mista = razoes.loc["escrita"], razoes.loc["mista"]
         st.markdown(
-            "Na escrita e na mista, WAL-FULL apresentou aproximadamente **4,97× e 4,96×** "
-            "a vazão mediana de DELETE-FULL. NORMAL acrescentou **12,03× e 8,70×** sob WAL, "
-            "com o custo documental de poder perder transações confirmadas após falha. "
-            "São resultados locais, com inferência condicional à independência das rodadas."
+            f"Na escrita e na mista, a razão entre as vazões medianas de WAL-FULL e DELETE-FULL "
+            f"foi de **{numero(escrita['H1'])}× e {numero(mista['H1'])}×**, respectivamente. "
+            f"Sob WAL, NORMAL atingiu **{numero(escrita['H2'])}× e {numero(mista['H2'])}×** "
+            "a vazão mediana de FULL nessas cargas. Segundo a documentação, WAL-NORMAL pode "
+            "perder transações confirmadas após queda de energia ou falha do sistema. "
+            "A inferência é condicional à independência das rodadas."
         )
         st.markdown(
             "**Q4 permanece sem resposta para leitura em geral:** a carga usa SELECTs "
@@ -543,33 +547,33 @@ def exibir_impacto(coleta=None):
 
 def main():
     st.set_page_config(page_title="Lab05 · SQLite", page_icon="🗃️", layout="wide")
+    st.html(RAIZ / ".streamlit" / "dashboard.css")
     with st.sidebar:
-        st.markdown("**LAB05 / SQLITE**")
-        st.caption("Experimento em software real")
-        st.markdown("\n\n".join(f"[{titulo}](#{ancora})" for titulo, ancora in SECOES))
-        st.divider()
-        st.markdown("**Dados disponíveis**")
-        st.caption("Coleta completa e piloto separados · análises por conjunto")
+        st.markdown("**Lab05 · SQLite**")
         st.link_button("Repositório", config.URL_REPOSITORIO)
         st.link_button("Projeto da disciplina", config.URL_PROJECT)
-    st.caption("LABORATÓRIO DE EXPERIMENTAÇÃO DE SOFTWARE · PUC MINAS")
-    st.title("SQLite: desempenho e durabilidade")
-    st.markdown("Um experimento local sobre os efeitos de **journal_mode** e **synchronous** nas cargas de escrita, leitura e mista.")
+    with st.container(key="abertura"):
+        st.caption("LABORATÓRIO DE EXPERIMENTAÇÃO DE SOFTWARE · PUC MINAS")
+        st.title("SQLite: desempenho e durabilidade")
+        st.markdown("Um experimento local sobre os efeitos de **journal_mode** e **synchronous** nas cargas de escrita, leitura e mista.")
     with st.expander("Guia de leitura e rascunho da apresentação · #313"):
-        st.markdown("Percorra software e pergunta, método, resultados, ameaças e impacto. As categorias revisadas estão no método; as conclusões aparecem após os resultados da coleta completa. O piloto tem leitura separada.")
+        st.markdown("Use as abas para percorrer o estudo. As categorias revisadas estão em Método e as conclusões da coleta completa aparecem em Resultados.")
         rascunho = RAIZ / "docs" / "13-rascunho-apresentacao.md"
         st.download_button("Baixar rascunho da apresentação (10 minutos)", rascunho.read_text(encoding="utf-8"),
                            file_name=rascunho.name, mime="text/markdown", key="roteiro_apresentacao")
         documento("14-consolidacao-dashboard.md", "Mapa das entregas e da consolidação")
-    st.caption("Coleta completa · protocolo fatorial 2 × 2 · descritiva, testes pareados e efeitos")
-    for exibir in (exibir_software, exibir_pergunta, exibir_metodo):
-        with st.container(border=True):
+    abas = st.tabs(
+        ["Software", "Pergunta", "Método", "Resultados", "Ameaças", "Impacto"],
+        key="navegacao_estudo",
+    )
+    for aba, (_, ancora), exibir in zip(abas[:3], SECOES[:3], (exibir_software, exibir_pergunta, exibir_metodo)):
+        with aba.container(key=f"secao_{ancora}"):
             exibir()
-    with st.container(border=True):
+    with abas[3].container(key="secao_resultados"):
         coleta = exibir_resultados()
-    with st.container(border=True):
+    with abas[4].container(key="secao_ameacas"):
         exibir_ameacas()
-    with st.container(border=True):
+    with abas[5].container(key="secao_impacto"):
         exibir_impacto(coleta)
     st.caption("Dados sintéticos locais · sem acesso a bancos de produção · cálculos feitos a partir do CSV versionado")
 
