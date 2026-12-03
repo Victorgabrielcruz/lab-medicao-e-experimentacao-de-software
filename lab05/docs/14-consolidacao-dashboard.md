@@ -1,6 +1,6 @@
 # Consolidação do dashboard — S03-03 (#313)
 
-O dashboard é o rascunho do documento final. O [rascunho da apresentação](13-rascunho-apresentacao.md) usa o próprio painel para demonstrar os oito pontos da seção 8 do enunciado (p. 6), com tempo planejado de 9 min 45 s.
+O dashboard mostra números, gráficos e frases curtas; as justificativas completas ficam nos documentos ligados em cada aba. O [rascunho da apresentação](13-rascunho-apresentacao.md) usa o próprio painel para demonstrar os oito pontos da seção 8 do enunciado (p. 6), com tempo planejado de 9 min 45 s.
 
 | Seção do dashboard | Conteúdo integrado | Referências |
 |---|---|---|
@@ -13,4 +13,4 @@ O dashboard é o rascunho do documento final. O [rascunho da apresentação](13-
 
 Para abrir o painel com o tema local, siga o [comando do README](../README.md#abrir-o-dashboard-final-314).
 
-O guia no topo do painel contém o download do [roteiro final da #315](15-apresentacao-final.md). Para a demonstração, percorra as abas na ordem do roteiro e mantenha **Coleta completa** em **Resultados**. A seleção **Piloto** exibe seus resultados descritivos.
+A barra lateral do painel contém o download do [roteiro final da #315](15-apresentacao-final.md). Para a demonstração, percorra as abas na ordem do roteiro e mantenha **Coleta completa** em **Resultados**. A seleção **Piloto** exibe seus resultados descritivos.

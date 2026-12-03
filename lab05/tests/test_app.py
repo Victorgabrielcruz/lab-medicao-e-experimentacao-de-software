@@ -1,19 +1,35 @@
 import json
+import re
 from pathlib import Path
 
 import pandas as pd
 import pytest
 from streamlit.testing.v1 import AppTest
 
-from experimento import benchmark, config
+from experimento import benchmark, config, documentacao
 
 APP = Path(__file__).resolve().parents[1] / "app.py"
 PILOTO = config.DIR_DADOS / "piloto"
 COMPLETA = config.DIR_DADOS / "coleta-completa-01"
-SECOES_ESPERADAS = [
-    "1. Software", "2. Pergunta de pesquisa", "3. Método", "4. Resultados",
-    "5. Ameaças à validade", "6. Impacto para empresas e usuários",
-]
+ABAS_ESPERADAS = ["Software", "Pergunta", "Método", "Resultados", "Ameaças", "Impacto"]
+
+
+def abas_principais(app):
+    return [t.label for t in app.tabs if t.label in ABAS_ESPERADAS]
+
+
+def figura(app, trecho):
+    """Localiza o gráfico pelo título, sem depender da posição na página."""
+    figuras = [json.loads(g.proto.spec) for g in app.get("plotly_chart")]
+    return next(f for f in figuras if trecho in f["layout"]["title"]["text"])
+
+
+def tabela(app, *colunas):
+    return next(t.value for t in app.dataframe if set(colunas) <= set(t.value.columns))
+
+
+def metrica_de(app, rotulo):
+    return next(m.value for m in app.metric if m.label.startswith(rotulo))
 
 
 def executar():
@@ -24,7 +40,7 @@ def executar():
 
 def test_secoes_na_ordem_do_documento_final_fora_do_diretorio_do_app(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    assert [h.value for h in executar().header] == SECOES_ESPERADAS
+    assert abas_principais(executar()) == ABAS_ESPERADAS
 
 
 def test_dashboard_usa_coleta_completa_por_padrao_sem_alterar_artefatos(monkeypatch):
@@ -41,19 +57,19 @@ def test_dashboard_usa_coleta_completa_por_padrao_sem_alterar_artefatos(monkeypa
     app = executar()
     bruto = pd.read_csv(COMPLETA / "resultados.csv")
     assert app.selectbox(key="coleta").value == "Coleta completa"
-    assert app.metric[0].value == str(len(bruto)) == "360"
-    assert app.metric[2].value == "30"
-    tabela = app.dataframe[0].value
-    assert len(tabela) == 4
-    for _, linha in tabela.iterrows():
+    assert metrica_de(app, "Medições validadas") == str(len(bruto)) == "360"
+    assert metrica_de(app, "Repetições") == "30"
+    resumo = tabela(app, "Configuração", "Mediana")
+    assert len(resumo) == 4
+    for _, linha in resumo.iterrows():
         grupo = bruto[(bruto.configuracao == linha["Configuração"]) & (bruto.carga == "escrita")]
         assert linha["n"] == len(grupo) == 30
         assert linha["Mediana"] == pytest.approx(grupo.tempo_total_s.median())
-    pd.testing.assert_frame_equal(app.dataframe[2].value, bruto[bruto.carga == "escrita"])
-    assert "23 observações sinalizadas" in app.success[0].value
-    assert "Nenhuma exclusão" in app.success[0].value
+    pd.testing.assert_frame_equal(tabela(app, "semente_carga", "vazao_ops_s"), bruto[bruto.carga == "escrita"])
+    ajuda = next(m.help for m in app.metric if m.label == "Medições validadas")
+    assert "23 observações sinalizadas" in ajuda and "nenhuma exclusão" in ajuda
     assert not app.warning
-    todas = app.dataframe[3].value
+    todas = tabela(app, "Métrica", "Unidade", "Mediana")
     assert len(todas) == 24
     assert set(todas["n"]) == {30}
     assert todas.groupby("Métrica")["n"].sum().tolist() == [360, 360]
@@ -71,9 +87,8 @@ def test_filtros_atualizam_graficos_tabelas_e_comparacoes(carga, metrica, coluna
     assert not app.exception
     bruto = pd.read_csv(pasta / "resultados.csv")
     bruto = bruto[bruto.carga == carga]
-    todas_figuras = [json.loads(g.proto.spec) for g in app.get("plotly_chart")]
-    assert len(todas_figuras) == (6 if fonte == "Coleta completa" else 4)
-    figuras = todas_figuras[:4]
+    assert len(app.get("plotly_chart")) == (11 if fonte == "Coleta completa" else 7)
+    figuras = [figura(app, t) for t in ("Distribuição", "Mediana e Q1", "Interação", "ordem de execução")]
     assert all(carga in f["layout"]["title"]["text"] for f in figuras)
     assert sum(len(t["y"][0]) for t in figuras[0]["data"]) == n
     for trace in figuras[0]["data"]:
@@ -93,50 +108,68 @@ def test_filtros_atualizam_graficos_tabelas_e_comparacoes(carga, metrica, coluna
         for journal, mediana in zip(trace["x"], trace["y"]):
             grupo = bruto[(bruto.journal_mode == journal) & (bruto.synchronous == trace["name"])]
             assert mediana == pytest.approx(grupo[coluna].median())
-    assert app.dataframe[2].value.carga.unique().tolist() == [carga]
-    for _, linha in app.dataframe[0].value.iterrows():
+    assert tabela(app, "semente_carga", "carga").carga.unique().tolist() == [carga]
+    for _, linha in tabela(app, "Configuração", "Mediana").iterrows():
         assert linha["Mediana"] == pytest.approx(bruto[bruto.configuracao == linha["Configuração"]][coluna].median())
-    for _, linha in app.dataframe[1].value.iterrows():
-        trat = bruto[bruto.configuracao == linha["Tratamento"]].vazao_ops_s.median()
-        ref = bruto[bruto.configuracao == linha["Referência"]].vazao_ops_s.median()
-        assert linha["M3 (×)"] == pytest.approx(trat / ref)
+    medianas = bruto.groupby("configuracao").vazao_ops_s.median()
+    for rotulo, trat, ref in (("H1", "WAL-FULL", "DELETE-FULL"), ("H2", "WAL-NORMAL", "WAL-FULL"),
+                              ("H3", "DELETE-NORMAL", "DELETE-FULL")):
+        razao = numero_pt(metrica_de(app, rotulo).rstrip("×"))
+        assert razao == pytest.approx(medianas[trat] / medianas[ref], abs=0.00501)
 
 
 def test_escala_logaritmica_atualiza_distribuicao_e_interacao():
     app = executar()
     app.toggle(key="logaritmica").set_value(True).run()
     assert not app.exception
-    figuras = [json.loads(g.proto.spec) for g in app.get("plotly_chart")][:4]
+    figuras = [figura(app, t) for t in ("Distribuição", "Mediana e Q1", "Interação", "ordem de execução")]
     assert [f["layout"]["yaxis"]["type"] for f in figuras] == ["log", "log", "log", "linear"]
 
 
 def test_conteudo_documental_e_ambiente_da_coleta():
     app = executar()
-    texto = "\n".join(m.value for m in app.markdown)
-    for trecho in ("Como usar esta evidência", "Alcance dos resultados", "Holm", "bootstrap", "GQM"):
-        assert trecho in texto
-    tabelas = [t.value for t in app.table]
-    ambiente = next(t for t in tabelas if "Item" in t.columns)
+    ambiente = tabela(app, "Item", "Valor")
     assert dict(zip(ambiente.Item, ambiente.Valor))["Python da coleta"] == "3.12.14"
-    categorias = next(t for t in tabelas if "Categoria" in t.columns)
-    assert len(categorias) == 7
-    revisao = categorias.set_index("Categoria")["Versão revisada"]
-    assert revisao["Nível de evidência"] == "Moderado para escrita e mista; fraco para leitura"
-    labs = next(t for t in tabelas if "Lab" in t.columns)
-    assert len(labs) == 4
-    assert all(nome.startswith(f"Lab{i:02}") for i, nome in enumerate(labs.Lab, 1))
-    ameacas = next(t for t in tabelas if "Validade" in t.columns)
-    assert set(ameacas.Validade) == {"Interna", "Externa", "Construto", "Conclusão"}
-    detalhadas = next(t for t in tabelas if "Efeito na conclusão" in t.columns)
-    assert len(detalhadas) == 17
-    assert set(detalhadas.Validade) == set(ameacas.Validade)
-    assert any("Conclusões da coleta completa" == s.value for s in app.subheader)
-    assert any(
-        b.proto.label == "Baixar roteiro da apresentação final (9 min 45 s)"
-        for b in app.get("download_button")
-    )
-    assert [aba.label for aba in app.tabs] == ["Software", "Pergunta", "Método", "Resultados", "Ameaças", "Impacto"]
-    assert [aba.header[0].value for aba in app.tabs] == SECOES_ESPERADAS
+    assert len(tabela(app, "Categoria", "Por quê")) == 7
+    assert list(tabela(app, "Lab").Lab) == ["Lab01", "Lab02", "Lab03", "Lab04"]
+    assert len(tabela(app, "Configuração", "Garantia")) == 4
+    assert {m.label: m.value for m in app.metric if m.value.endswith("ameaças")} == {
+        "Conclusão": "5 ameaças", "Interna": "3 ameaças", "Construto": "5 ameaças", "Externa": "4 ameaças"}
+    assert set(tabela(app, "Ameaça").Validade) == {"Interna"}
+    assert any(b.proto.label == "Baixar roteiro da apresentação" for b in app.get("download_button"))
+
+
+def test_categorias_e_ameacas_acompanham_os_documentos():
+    oficiais = documentacao.tabela("11-categorias-revisadas-conclusoes.md", "1. As 7 categorias, revisadas")
+    assert list(tabela(executar(), "Categoria").Categoria) == [l["Categoria"] for l in oficiais]
+    assert len(documentacao.tabela("10-ameacas-validade.md", "Resumo")) == 17
+
+
+@pytest.mark.parametrize("carga", ["escrita", "leitura"])
+def test_dashboard_so_tem_frases_curtas(carga):
+    app = executar()
+    app.selectbox(key="carga").select(carga)
+    app.selectbox(key="impacto_carga").select(carga).run()
+    blocos = [*app.markdown, *app.caption, *app.info, *app.warning]
+    for bloco in blocos:
+        visivel = re.sub(r"\]\([^)]*\)", "]", bloco.value)
+        assert len(visivel) <= 100, visivel
+
+
+def test_eixos_de_categorias_nao_sao_numericos():
+    app = executar()
+    for trecho in ("Operações por execução", "Ganho de vazão", "Rodadas em que", "Horas equivalentes"):
+        assert figura(app, trecho)["layout"]["yaxis"]["type"] == "category"
+
+
+def test_mapa_de_ganho_exibe_as_nove_razoes():
+    mapa = figura(executar(), "Ganho de vazão")["data"][0]
+    bruto = pd.read_csv(COMPLETA / "resultados.csv")
+    medianas = bruto.groupby(["carga", "configuracao"]).vazao_ops_s.median()
+    h1 = mapa["y"].index("H1")
+    for coluna, carga in enumerate(mapa["x"]):
+        assert mapa["customdata"][h1][coluna] == pytest.approx(
+            medianas[carga.lower(), "WAL-FULL"] / medianas[carga.lower(), "DELETE-FULL"])
 
 
 @pytest.mark.parametrize("fonte,pasta,nome", [("Coleta completa", COMPLETA, "coleta-completa-01"), ("Piloto", PILOTO, "piloto")])
@@ -150,15 +183,15 @@ def test_falha_da_coleta_mantem_roteiro_sem_troca_silenciosa(tmp_path, monkeypat
     app = executar()
     app.selectbox(key="coleta").select(fonte).run(timeout=60)
     assert not app.exception
-    assert [h.value for h in app.header] == SECOES_ESPERADAS
+    assert abas_principais(app) == ABAS_ESPERADAS
     assert len(app.error) == 1
     assert f"Não foi possível ler {fonte.lower()}" in app.error[0].value
-    assert not app.metric
+    assert not any(m.label.startswith(("Medições", "H1", "Horas")) for m in app.metric)
 
 
 def test_inferencia_mantem_nove_testes_apos_filtrar_carga_e_metrica():
     app = executar()
-    testes = app.dataframe[4].value.copy()
+    testes = tabela(app, "p Holm").copy()
     assert len(testes) == 9
     assert list(testes["n efetivo"]) == [30] * 9
     assert testes["p Holm < 0,05"].sum() == 7
@@ -166,37 +199,35 @@ def test_inferencia_mantem_nove_testes_apos_filtrar_carga_e_metrica():
     app.selectbox(key="carga").select("leitura")
     app.selectbox(key="metrica").select("Vazão (M2)").run()
     assert not app.exception
-    pd.testing.assert_frame_equal(app.dataframe[4].value, testes)
-    efeitos = app.dataframe[5].value
-    assert set(efeitos.Carga) == {"leitura"}
-    assert len(efeitos) == 9
-    assert set(efeitos.Efeito) == {"M3", "Probabilidade de ganho", "Efeito dos sinais (2p−1)"}
+    pd.testing.assert_frame_equal(tabela(app, "p Holm"), testes)
+    assert any("autocommit" in i.value for i in app.info)
 
 
 def test_piloto_nao_recebe_testes_ou_intervalos_inferenciais():
     app = executar()
     app.selectbox(key="coleta").select("Piloto").run()
     assert not app.exception
-    assert len(app.dataframe) == 4
-    assert not any("Testes de hipótese e tamanho do efeito" in s.value for s in app.subheader)
-    assert any("sem testes de hipótese ou IC inferenciais" in i.value for i in app.info)
+    assert not any("p Holm" in t.value.columns for t in app.dataframe)
+    assert not any(m.label == "Testes que rejeitam H0" for m in app.metric)
+    assert any("sem testes nem IC" in w.value for w in app.warning)
 
 
 def test_graficos_de_ic_e_series_refletem_os_resultados_exibidos():
     app = executar()
-    figuras = [json.loads(g.proto.spec) for g in app.get("plotly_chart")]
-    m3 = app.dataframe[5].value
-    m3 = m3[m3.Efeito == "M3"]
-    pontos = figuras[4]["data"][0]
-    assert pontos["y"] == pytest.approx(m3.Estimativa.tolist())
-    assert pontos["error_y"]["array"] == pytest.approx((m3["IC superior"] - m3.Estimativa).tolist())
-    assert pontos["error_y"]["arrayminus"] == pytest.approx((m3.Estimativa - m3["IC inferior"]).tolist())
+    m3 = tabela(app, "efeito", "ic_inf")
+    m3 = m3[(m3.efeito == "M3") & (m3.carga == "escrita")]
+    pontos = figura(app, "M3 e IC")["data"][0]
+    assert pontos["y"] == pytest.approx(m3.estimativa.tolist())
+    assert pontos["error_y"]["array"] == pytest.approx((m3.ic_sup - m3.estimativa).tolist())
+    assert pontos["error_y"]["arrayminus"] == pytest.approx((m3.estimativa - m3.ic_inf).tolist())
+    placar = figura(app, "Rodadas em que")["data"]
+    assert sum(placar[0]["x"]) + sum(placar[1]["x"]) == 270
     app.selectbox(key="auditoria_hipotese").select("H3").run()
     assert not app.exception
-    figura = json.loads(app.get("plotly_chart")[-1].proto.spec)
-    assert "H3" in figura["layout"]["title"]["text"]
-    assert figura["data"][0]["x"] == list(range(1, 31))
-    assert len(figura["data"][0]["customdata"]) == 30
+    serie = figura(app, "Diferenças pareadas")
+    assert "H3" in serie["layout"]["title"]["text"]
+    assert serie["data"][0]["x"] == list(range(1, 31))
+    assert len(serie["data"][0]["customdata"]) == 30
 
 
 def numero_pt(valor):
@@ -205,31 +236,29 @@ def numero_pt(valor):
 
 def test_impacto_tem_fontes_datas_limites_e_calculo_pareado():
     app = executar()
-    texto = "\n".join(m.value for m in app.markdown)
-    for trecho in ("cenário hipotético", "3 bilhões", "1 trilhão", "não é intervalo de predição",
-                   "horas de pessoas", "autocommit"):
-        assert trecho in texto or any(trecho in c.value for c in app.caption) or trecho in "\n".join(s.value for s in app.subheader)
-    fontes = next(t.value for t in app.table if "Número ou papel" in t.value.columns)
-    assert set(fontes.Acesso) == {"2026-11-25"}
-    assert any("blog.google" in f for f in fontes.Fonte)
-    assert any("sqlite.org/mostdeployed.html" in f for f in fontes.Fonte)
+    legendas = "\n".join(c.value for c in app.caption)
+    for trecho in ("Cenário hipotético", "blog.google", "sqlite.org/mostdeployed.html"):
+        assert trecho in legendas
+    assert metrica_de(app, "Bancos em uso") == "> 1 trilhão"
+    assert metrica_de(app, "Dispositivos Android") == "> 3 bilhões"
+    assert any(m.value == "**O que não é possível afirmar**" for m in app.markdown)
     bruto = pd.read_csv(COMPLETA / "resultados.csv")
     tempos = bruto[bruto.carga == "escrita"].pivot(index="repeticao", columns="configuracao", values="tempo_total_s")
     reducao = -(tempos["WAL-FULL"] - tempos["DELETE-FULL"]).median()
-    assert numero_pt(app.metric[-3].value) == pytest.approx(reducao, abs=0.0000005)
-    assert numero_pt(app.metric[-1].value) == pytest.approx(reducao * 10_000 / 3600, abs=0.0005)
-    assert len(app.dataframe[-1].value) == 9
+    assert numero_pt(metrica_de(app, "Redução por lote")) == pytest.approx(reducao, abs=0.0000005)
+    assert numero_pt(metrica_de(app, "Horas equivalentes")) == pytest.approx(reducao * 10_000 / 3600, abs=0.0005)
+    assert len(figura(app, "Horas equivalentes")["data"][0]["x"]) == 9
 
 
 def test_impacto_atualiza_volume_sem_alterar_estimativa_local():
     app = executar()
-    local = app.metric[-3].value
+    local = metrica_de(app, "Redução por lote")
     app.number_input(key="impacto_dispositivos").set_value(20_000)
     app.number_input(key="impacto_lotes").set_value(2).run()
     assert not app.exception
-    assert app.metric[-3].value == local
+    assert metrica_de(app, "Redução por lote") == local
     esperado = numero_pt(local) * 20_000 * 2 / 3600
-    assert numero_pt(app.metric[-1].value) == pytest.approx(esperado, abs=0.001)
+    assert numero_pt(metrica_de(app, "Horas equivalentes")) == pytest.approx(esperado, abs=0.001)
 
 
 def test_piloto_nao_produz_estimativa_de_impacto():
@@ -237,8 +266,7 @@ def test_piloto_nao_produz_estimativa_de_impacto():
     app.selectbox(key="coleta").select("Piloto").run()
     assert not app.exception
     assert not app.number_input
-    assert len(app.dataframe) == 4
-    assert any("estimativa quantitativa exige a coleta completa" in i.value for i in app.info)
+    assert any("estimativa exige a coleta completa" in i.value for i in app.info)
 
 
 def test_cenario_leitura_informa_limite_e_preserva_sinal_dos_resultados():
@@ -247,5 +275,5 @@ def test_cenario_leitura_informa_limite_e_preserva_sinal_dos_resultados():
     app.selectbox(key="impacto_hipotese").select("H3").run()
     assert not app.exception
     assert any("SELECTs isolados em autocommit" in i.value for i in app.info)
-    assert any("faixa local escalada inclui zero" in i.value for i in app.info)
-    assert numero_pt(app.metric[-3].value) < 0
+    assert any("faixa inclui zero" in i.value for i in app.info)
+    assert numero_pt(metrica_de(app, "Redução por lote")) < 0

@@ -1,12 +1,12 @@
 .st-key-abertura {
     background: linear-gradient(125deg, #12283e 10%, #174761 72%, #17675f);
     border-radius: 1.25rem;
-    padding: clamp(1.25rem, 4vw, 3rem);
+    padding: 0.8rem 1.4rem 1.3rem;
 }
 
 .st-key-abertura h1 {
     color: #fff;
-    font-size: clamp(2rem, 4vw, 3.35rem);
+    font-size: clamp(1.4rem, 2.4vw, 2rem);
     letter-spacing: -0.045em;
     line-height: 1.12;
     padding: 0.1rem 0 0.3rem;
@@ -43,25 +43,17 @@
     font-weight: 700;
 }
 
-[class*="st-key-secao_"] {
+[data-testid="stMainBlockContainer"] {
+    padding-top: 4.5rem;
+    padding-bottom: 1.5rem;
+}
+
+[data-testid="stMetric"] {
     background: #fff;
-    border: 1px solid #d9e3ed;
-    border-top: 3px solid #258a83;
-    border-radius: 1rem;
-    padding: clamp(0.9rem, 2.4vw, 1.8rem);
-}
-
-[class*="st-key-secao_"] [data-testid="stHeading"] h2 {
-    letter-spacing: -0.025em;
-    scroll-margin-top: 4rem;
-}
-
-[class*="st-key-secao_"] [data-testid="stMetric"] {
-    background: #f6fafc;
     border-color: #dae6ef;
 }
 
-[class*="st-key-secao_"] [data-testid="stMetricValue"] {
+[data-testid="stMetricValue"] {
     color: #14665f;
     font-variant-numeric: tabular-nums;
 }
