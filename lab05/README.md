@@ -162,12 +162,12 @@ Abrir o painel ou trocar um filtro não inicia nova coleta.
 
 O painel oferece:
 
-- navegação por seis abas horizontais, uma para cada seção do documento;
+- destaques da coleta no topo e seis abas, com números, gráficos e frases curtas;
 - filtros de carga (escrita, leitura e mista) e métrica (tempo ou vazão);
 - boxplots com todos os pontos e quartis coerentes com a validação;
 - comparação por mediana e Q1–Q3 (dispersão, não IC), interação e ordem de execução;
 - descritiva de M1/M2 com DP amostral, quartis, IQR, extremos e CV;
-- M3, ganho percentual e razão de razões exploratória para H1–H3;
+- M3 de H1–H3 em todas as cargas e placar das rodadas pareadas;
 - ambiente registrado na coleta, sete categorias, ameaças com mitigações e durabilidade;
 - tabela de todas as cargas para as duas métricas, com unidades identificadas;
 - downloads do CSV bruto, descritiva filtrada, descritiva completa e plano de análise.
@@ -241,7 +241,7 @@ documentação de origem.
 A apresentação é uma demonstração guiada do dashboard. O [roteiro final](docs/15-apresentacao-final.md)
 cobre os oito pontos do enunciado em 9 min 45 s. Inclui a divisão dos blocos entre Jonathan,
 Victor e Matheus, indicações de navegação, alternativa offline e perguntas para ensaio cruzado.
-O mesmo roteiro está disponível para download em **Apresentação final · #315**, no topo do painel.
+O mesmo roteiro está disponível para download na barra lateral do painel.
 
 ## Testes
 

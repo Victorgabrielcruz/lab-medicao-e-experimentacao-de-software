@@ -1,6 +1,7 @@
 """Descritiva e gráficos das coletas versionadas, sem executar o benchmark (#308)."""
 
 import json
+import math
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -15,8 +16,9 @@ METRICAS = {
     "Tempo total (M1)": ("tempo_total_s", "Tempo total (s)", "Menor é melhor"),
     "Vazão (M2)": ("vazao_ops_s", "Vazão (operações/s)", "Maior é melhor"),
 }
-CORES = {"DELETE-FULL": "#526780", "DELETE-NORMAL": "#a5621e",
-         "WAL-FULL": "#087f77", "WAL-NORMAL": "#2859a0"}
+CORES = {"DELETE-FULL": "#c2571a", "DELETE-NORMAL": "#8a5fc0",
+         "WAL-FULL": "#0e9a8d", "WAL-NORMAL": "#2f6fd0"}
+CINZA = "#b4c0cc"
 COMPARACOES = (
     ("H1", "WAL-FULL", "DELETE-FULL"),
     ("H2", "WAL-NORMAL", "WAL-FULL"),
@@ -164,7 +166,7 @@ def comparar_configuracoes(dados, coluna, eixo_y, carga, logaritmica=False):
 
 def interacao(dados, coluna, eixo_y, carga, logaritmica=False):
     figura = go.Figure()
-    for sincronismo, cor in (("FULL", CORES["WAL-FULL"]), ("NORMAL", CORES["DELETE-NORMAL"])):
+    for sincronismo, cor in (("FULL", "#192f45"), ("NORMAL", "#8496a8")):
         medianas = dados[dados.synchronous == sincronismo].groupby("journal_mode")[coluna].median()
         figura.add_trace(go.Scatter(
             x=list(config.JOURNAL_MODES), y=[medianas[j] for j in config.JOURNAL_MODES],
@@ -193,7 +195,7 @@ def intervalos_m3(efeitos, carga):
     tabela = efeitos[efeitos.efeito == "M3"]
     figura = go.Figure(go.Scatter(
         x=tabela.hipotese.tolist(), y=tabela.estimativa.tolist(), mode="markers",
-        marker=dict(size=10, color="#268c95"),
+        marker=dict(size=10, color="#2f6fd0"),
         error_y=dict(type="data", symmetric=False,
                      array=(tabela.ic_sup - tabela.estimativa).tolist(),
                      arrayminus=(tabela.estimativa - tabela.ic_inf).tolist()),
@@ -204,17 +206,122 @@ def intervalos_m3(efeitos, carga):
     ))
     _formatar_grafico(figura, f"M3 e IC de 95% condicional · {carga}", "Razão de vazão (×)", True)
     figura.update_xaxes(title="Comparação planejada")
-    figura.add_hline(y=1, line_dash="dash", annotation_text="Razão 1")
+    figura.add_hline(y=1, line_dash="dash", annotation_text="Razão 1", annotation_position="top left",
+                     annotation_y=0)  # em eixo log, anotações usam log10(y)
     return figura
 
 
 def serie_pareada(serie, carga, hipotese):
     figura = go.Figure(go.Scatter(
         x=serie.rodada.tolist(), y=serie.diferenca_m2.tolist(), mode="lines+markers",
-        customdata=serie.sinal.tolist(), marker_color="#268c95", showlegend=False,
+        customdata=serie.sinal.tolist(), marker_color="#2f6fd0", showlegend=False,
         hovertemplate="Rodada %{x}<br>Δ M2: %{y:.6g}<br>Sinal: %{customdata}<extra></extra>",
     ))
     _formatar_grafico(figura, f"Diferenças pareadas · {carga} · {hipotese}", "Tratamento − referência (operações/s)", False)
     figura.update_xaxes(title="Rodada medida")
     figura.add_hline(y=0, line_dash="dash", line_color="#64748b")
+    return figura
+
+
+def desenho_fatorial():
+    """Diagrama 2 × 2: cada seta troca um único fator."""
+    posicoes = {"DELETE-FULL": (0, 1), "WAL-FULL": (1, 1), "DELETE-NORMAL": (0, 0), "WAL-NORMAL": (1, 0)}
+    figura = go.Figure(go.Scatter(
+        x=[p[0] for p in posicoes.values()], y=[p[1] for p in posicoes.values()],
+        mode="markers+text", text=[f"<b>{n}</b>" for n in posicoes], textposition="bottom center",
+        marker=dict(size=34, color=[CORES[n] for n in posicoes]),
+        hoverinfo="skip", showlegend=False, textfont=dict(size=14),
+    ))
+    for hipotese, tratamento, referencia in COMPARACOES:
+        (x0, y0), (x1, y1) = posicoes[referencia], posicoes[tratamento]
+        vertical = x0 == x1
+        figura.add_annotation(
+            x=x1 - (0 if vertical else 0.09), y=y1 + (0.13 if vertical else 0),
+            ax=x0 + (0 if vertical else 0.09), ay=y0 - (0.26 if vertical else 0),
+            xref="x", yref="y", axref="x", ayref="y", showarrow=True, text="",
+            arrowhead=2, arrowwidth=2, arrowcolor="#64748b",
+        )
+        figura.add_annotation(
+            x=(x0 + x1) / 2 + (0.07 if vertical else 0), y=(y0 + y1) / 2 + (0 if vertical else 0.1),
+            text=f"<b>{hipotese}</b>", showarrow=False, font=dict(size=16),
+        )
+    _formatar_grafico(figura, "Desenho fatorial 2 × 2 · cada seta troca um fator", None, False)
+    figura.update_layout(height=380, margin=dict(l=10, r=10, t=55, b=10))
+    figura.update_xaxes(visible=False, range=[-0.4, 1.4])
+    figura.update_yaxes(visible=False, range=[-0.35, 1.3])
+    return figura
+
+
+def composicao_cargas():
+    nomes = [c.nome.capitalize() for c in config.CARGAS]
+    leituras = [round(c.n_operacoes * c.fracao_leitura) for c in config.CARGAS]
+    escritas = [c.n_operacoes - l for c, l in zip(config.CARGAS, leituras)]
+    figura = go.Figure([
+        go.Bar(y=nomes, x=valores, name=nome, orientation="h", marker_color=cor,
+               text=[str(v) if v else "" for v in valores], textposition="auto",
+               hovertemplate="%{y} · " + nome + ": %{x}<extra></extra>")
+        for nome, valores, cor in (("Leituras", leituras, CORES["WAL-NORMAL"]),
+                                   ("Escritas", escritas, CORES["DELETE-FULL"]))
+    ])
+    _formatar_grafico(figura, "Operações por execução", None, False)
+    figura.update_layout(barmode="stack", legend_title_text="", height=300, bargap=0.45)
+    figura.update_xaxes(title="Operações")
+    figura.update_yaxes(type="category")
+    return figura
+
+
+def mapa_m3(dados):
+    """Razões de vazão das nove comparações; escala de cor logarítmica."""
+    tabela = comparacoes(dados).pivot(index="Comparação", columns="Carga", values="M3 (×)")
+    tabela = tabela[[c.nome for c in config.CARGAS]].iloc[::-1]
+    figura = go.Figure(go.Heatmap(
+        x=[c.capitalize() for c in tabela.columns], y=tabela.index.tolist(),
+        z=tabela.map(math.log).values.tolist(), customdata=tabela.values.tolist(),
+        zmin=0, xgap=3, ygap=3, showscale=False,
+        colorscale=[[0, "#eef4fb"], [0.5, "#7fb0e6"], [1, "#1c4f9c"]],
+        hovertemplate="%{y} · %{x}<br>M3: %{customdata:.3f}×<extra></extra>",
+        text=[[f"{v:.2f}×".replace(".", ",") for v in linha] for linha in tabela.values],
+        texttemplate="<b>%{text}</b>", textfont=dict(size=18),
+    ))
+    _formatar_grafico(figura, "Ganho de vazão (M3) · todas as cargas", None, False)
+    figura.update_xaxes(title=None)
+    figura.update_yaxes(type="category")
+    return figura
+
+
+def pares_favoraveis(testes):
+    """Placar das rodadas pareadas em cada comparação."""
+    rotulos = [f"{t.hipotese} · {t.carga}" for t in testes.itertuples()]
+    figura = go.Figure([
+        go.Bar(y=rotulos, x=testes[coluna].tolist(), name=nome, orientation="h", marker_color=cor,
+               text=[str(v) if v else "" for v in testes[coluna]], textposition="inside", textangle=0,
+               hovertemplate="%{y} · " + nome + ": %{x} de 30<extra></extra>")
+        for coluna, nome, cor in (("ganhos", "Ganho", CORES["WAL-FULL"]), ("perdas", "Perda", CINZA),
+                                  ("empates", "Empate", "#e2eaf1"))
+        if coluna != "empates" or testes[coluna].any()
+    ])
+    _formatar_grafico(figura, "Rodadas em que o tratamento venceu", None, False)
+    figura.update_layout(barmode="stack", legend_title_text="", bargap=0.3)
+    figura.update_xaxes(title="Pares (rodadas)")
+    figura.update_yaxes(type="category", autorange="reversed")
+    return figura
+
+
+def cenarios_impacto(tabela, carga, hipotese):
+    """Horas equivalentes/dia com o IC local escalado; destaca o cenário escolhido."""
+    rotulos = [f"{l.hipotese} · {l.carga}" for l in tabela.itertuples()]
+    cores = [CORES["WAL-NORMAL"] if (l.carga, l.hipotese) == (carga, hipotese) else CINZA
+             for l in tabela.itertuples()]
+    valores = tabela.horas_equivalentes_dia
+    figura = go.Figure(go.Bar(
+        y=rotulos, x=valores.tolist(), orientation="h", marker_color=cores,
+        error_x=dict(type="data", symmetric=False, color="#192f45",
+                     array=(tabela.horas_ic_sup - valores).tolist(),
+                     arrayminus=(valores - tabela.horas_ic_inf).tolist()),
+        hovertemplate="%{y}<br>%{x:.3f} h/dia<extra></extra>", showlegend=False,
+    ))
+    _formatar_grafico(figura, "Horas equivalentes poupadas por dia · IC 95% local", None, False)
+    figura.update_layout(height=400, bargap=0.35)
+    figura.update_xaxes(title="h equivalentes/dia")
+    figura.update_yaxes(type="category", autorange="reversed")
     return figura

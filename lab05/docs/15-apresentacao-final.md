@@ -13,7 +13,7 @@ Apresentação final para a disciplina de Laboratório de Experimentação de So
 | 0:00–0:50 | Jonathan | 1. Software real, em operação e de alto impacto | Software |
 | 0:50–1:45 | Jonathan | 2. Pergunta e caminho escolhido | Pergunta |
 | 1:45–3:00 | Jonathan | 3. Sete categorias justificadas | Método |
-| 3:00–4:10 | Victor | 4. Conceitos de medição e experimentação | Método → Resultados |
+| 3:00–4:10 | Victor | 4. Conceitos de medição e experimentação | Pergunta → Método |
 | 4:10–5:00 | Victor | 5. Reaproveitamento dos Labs 01–04 | Método |
 | 5:00–7:20 | Matheus | 6. Resultados e análise | Resultados |
 | 7:20–8:30 | Victor | 7. Quatro tipos de ameaças | Ameaças |
@@ -41,25 +41,25 @@ Os tempos incluem a troca de abas e as passagens de fala. Jonathan tem 3 min, Vi
 
 ## 4. Conceitos de medição e experimentação
 
-**Victor, 3:00–4:10.** Em **Método**, abra **Conceitos da disciplina e reaproveitamento dos Labs 01–04**. Mostre a contagem em **Resultados**, com a coleta completa.
+**Victor, 3:00–4:10.** Em **Pergunta**, mostre as métricas e suas escalas. Em **Método**, aponte os números do desenho e as cargas; a contagem de medições fica no topo do painel.
 
 [Protocolo da coleta completa](06-coleta-completa.md) · [Validação e dicionário](07-validacao-dicionario-dados.md)
 
 ## 5. O que veio dos Labs 01–04
 
-**Victor, 4:10–5:00.** Volte a **Método** e mostre o quadro de reaproveitamento.
+**Victor, 4:10–5:00.** Ainda em **Método**, mostre o quadro de reaproveitamento.
 
 [Reaproveitamento e trabalho novo](11-categorias-revisadas-conclusoes.md#5-o-que-foi-reaproveitado-dos-labs-0104-e-o-que-foi-feito-de-novo)
 
 ## 6. Resultados e análise
 
-**Matheus, 5:00–7:20.** Em **Resultados**, use **Coleta completa → escrita → Vazão (M2)** e ative **Escala logarítmica**. Mostre o boxplot e a comparação de medianas com Q1–Q3. Depois localize **Testes de hipótese e tamanho do efeito** e mostre o gráfico de M3. Se a navegação estiver rápida, volte ao filtro e mude a carga para **leitura** para apontar H2 e H3.
+**Matheus, 5:00–7:20.** Em **Resultados**, use **Coleta completa → escrita → Vazão (M2)** e ative **Escala logarítmica**. Mostre o boxplot e a comparação de medianas com Q1–Q3. Depois localize **Testes de hipótese e tamanho do efeito** e mostre o gráfico de M3 e o placar de rodadas. Se a navegação estiver rápida, volte ao filtro e mude a carga para **leitura** para apontar H2 e H3.
 
 [Descritiva](08-descritiva-graficos.md) · [Testes, pares e intervalos](09-testes-efeitos.md)
 
 ## 7. Quatro tipos de ameaças à validade
 
-**Victor, 7:20–8:30.** Abra **Ameaças** e aponte uma ameaça por tipo.
+**Victor, 7:20–8:30.** Abra **Ameaças** e use o seletor de tipo de validade para apontar uma ameaça por tipo.
 
 [Ameaças, evidências e mitigações](10-ameacas-validade.md)
 
